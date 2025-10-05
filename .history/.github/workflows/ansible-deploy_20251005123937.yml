@@ -1,0 +1,38 @@
+name: Run Ansible Vault Demo
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  ansible:
+    name: Run Ansible Playbook with Vault
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install Ansible
+        run: |
+          python -m pip install --upgrade pip
+          pip install ansible
+
+      - name: Create Vault Password File from GitHub Secret
+        run: |
+          echo "${{ secrets.ANSIBLE_VAULT_PASSWORD }}" > vault_password.txt
+          chmod 600 vault_password.txt
+
+      - name: Run Ansible Playbook
+        run: |
+          ansible-playbook tasks/vault-password.yml --vault-password-file vault_password.txt
+
+      - name: Cleanup Vault File
+        if: always()
+        run: rm -f vault_password.txt
